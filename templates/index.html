@@ -10,31 +10,43 @@
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
         html, body { height: 100%; overflow: hidden; }
         body { background: linear-gradient(145deg, #f6f9fc 0%, #e9f0f7 100%); display: flex; flex-direction: column; align-items: center; padding: 0.8rem; }
+        
         .fee-manager { width: 100%; max-width: 900px; height: 100%; display: flex; flex-direction: column; background: rgba(255,255,255,0.75); backdrop-filter: blur(12px); border-radius: 2rem; box-shadow: 0 25px 40px -12px rgba(0,32,64,0.25); border: 1px solid rgba(255,255,255,0.7); overflow: hidden; }
-        .app-header { background: linear-gradient(135deg, #0b2b4f, #1e4a7a); padding: 1rem 1.4rem; color: white; display: flex; align-items: center; gap: 0.75rem; border-bottom: 2px solid #ffc857; position: relative; }
-        .app-header i { font-size: 1.8rem; color: #ffd966; }
-        .app-header h1 { font-size: 1.4rem; font-weight: 700; }
-        .app-header span { display: block; font-size: 0.75rem; opacity: 0.85; margin-top: 2px; }
-        .admin-btn { position: absolute; right: 1.2rem; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #ffd966; padding: 0.5rem 0.8rem; border-radius: 2rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; }
+        
+        /* हेडर और एडमिन बटन को छोटा और स्मार्ट किया गया है */
+        .app-header { background: linear-gradient(135deg, #0b2b4f, #1e4a7a); padding: 0.8rem 1.2rem; color: white; display: flex; align-items: center; gap: 0.6rem; border-bottom: 2px solid #ffc857; position: relative; }
+        .app-header i.fa-bolt { font-size: 1.4rem; color: #ffd966; }
+        .app-header h1 { font-size: 1.1rem; font-weight: 700; line-height: 1.2; }
+        .app-header span { display: block; font-size: 0.7rem; opacity: 0.85; margin-top: 1px; }
+        
+        .admin-btn { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #ffd966; padding: 0.35rem 0.7rem; border-radius: 2rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.3rem; transition: 0.2s; }
+        .admin-btn:hover { background: rgba(255,255,255,0.3); }
+        .admin-btn i { font-size: 0.75rem; }
+
         .tab-nav { display: flex; background: #f0f4fa; padding: 0.5rem 0.5rem 0 0.5rem; gap: 0.25rem; }
-        .tab-btn { flex: 1; background: transparent; border: none; padding: 0.8rem 0.5rem; font-size: 1rem; font-weight: 600; color: #3a5a7a; border-radius: 1.2rem 1.2rem 0 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-bottom: 3px solid transparent; }
+        .tab-btn { flex: 1; background: transparent; border: none; padding: 0.7rem 0.5rem; font-size: 0.95rem; font-weight: 600; color: #3a5a7a; border-radius: 1.2rem 1.2rem 0 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.4rem; border-bottom: 3px solid transparent; }
         .tab-btn.active { background: white; color: #0b2b4f; border-bottom: 3px solid #ffc857; font-weight: 700; }
+        
         .panels { flex: 1; min-height: 0; background: white; padding: 1rem; display: flex; flex-direction: column; }
         .panel { display: none; flex-direction: column; flex: 1; min-height: 0; }
         .panel.active { display: flex; }
+        
         .student-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.8rem; }
         .student-card { display: flex; align-items: center; justify-content: space-between; background: #f7faff; padding: 0.6rem 0.8rem; border-radius: 1.8rem; border: 1px solid #e3ebf3; gap: 0.8rem; }
         .student-left { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; }
         .student-number { display: flex; align-items: center; justify-content: center; background: #d9e6f2; color: #0b2b4f; font-weight: 700; font-size: 0.8rem; width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; }
         .student-code { font-weight: 700; color: #0b2b4f; background: #e1eaf3; padding: 0.35rem 0.8rem; border-radius: 1.2rem; font-size: 0.85rem; word-break: break-word; flex: 1; }
         .student-fee-display { font-weight: 700; color: #1e3a5f; background: white; padding: 0.4rem 0.9rem; border-radius: 2rem; font-size: 0.95rem; border: 1.5px solid #dde5ed; flex-shrink: 0; }
+        
         .total-box { display: flex; align-items: center; justify-content: space-between; background: linear-gradient(135deg, #eef5fd, #e1ecf9); padding: 0.8rem 1.2rem; border-radius: 2rem; border: 1px solid #c7d9eb; }
-        .total-amount { font-weight: 800; font-size: 1.4rem; color: #0b2b4f; background: white; padding: 0.2rem 1rem; border-radius: 2rem; }
+        .total-amount { font-weight: 800; font-size: 1.3rem; color: #0b2b4f; background: white; padding: 0.2rem 1rem; border-radius: 2rem; }
+        
         .footer-credit { margin-top: 0.5rem; text-align: center; padding: 0.3rem 0.8rem; font-size: 0.75rem; color: #5a7a9a; background: rgba(255,255,255,0.6); border-radius: 3rem; }
+        
         .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
         .modal-overlay.active { display: flex; }
         .modal-box { background: white; width: 100%; max-width: 400px; border-radius: 2rem; padding: 1.5rem; }
-        .modal-box h2 { font-size: 1.3rem; color: #0b2b4f; margin-bottom: 1rem; }
+        .modal-box h2 { font-size: 1.2rem; color: #0b2b4f; margin-bottom: 1rem; }
         .modal-box input, .modal-box select { width: 100%; padding: 0.8rem 1rem; margin-bottom: 0.8rem; border: 1.5px solid #dde5ed; border-radius: 1rem; font-size: 0.95rem; outline: none; }
         .modal-box button { width: 100%; padding: 0.8rem; background: #0b2b4f; color: white; border: none; border-radius: 1rem; font-size: 1rem; font-weight: 600; cursor: pointer; margin-bottom: 0.5rem; }
         .modal-box .close-btn { background: #e74c3c; }
@@ -45,6 +57,7 @@
 <body>
 
 <div class="fee-manager">
+    <!-- हेडर अपडेटेड है -->
     <div class="app-header">
         <i class="fas fa-bolt"></i>
         <div>
@@ -81,6 +94,7 @@
     <i class="fas fa-code"></i> <strong>Sandesh Sharma</strong> · Website Developer
 </div>
 
+<!-- Login Modal -->
 <div class="modal-overlay" id="loginModal">
     <div class="modal-box">
         <h2><i class="fas fa-user-shield"></i> Admin Login</h2>
@@ -92,6 +106,7 @@
     </div>
 </div>
 
+<!-- Admin Panel Modal -->
 <div class="modal-overlay" id="adminPanelModal">
     <div class="modal-box">
         <h2><i class="fas fa-user-cog"></i> Admin Panel</h2>
