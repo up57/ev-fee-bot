@@ -8,8 +8,8 @@ app = Flask(__name__)
 
 # ==================== CONFIG ====================
 # Render के Environment Variables से टोकन और चैट आईडी उठाएगा
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "यहाँ_अपना_टोकन_डालें") 
-CHAT_ID = os.environ.get("CHAT_ID", "यहाँ_अपनी_चैट_आईडी_डालें")
+BOT_TOKEN = os.environ.get("9015601942:AAGoFmsIbguEOJ4H-oGsGNX4fOpb3xpaAks", "यहाँ_अपना_टोकन_डालें") 
+CHAT_ID = os.environ.get("8775716927", "यहाँ_अपनी_चैट_आईडी_डालें")
 TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 # आपका Render का URL (इसे जरूर बदलें, आखिर में / नहीं होना चाहिए)
