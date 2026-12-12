@@ -5,17 +5,27 @@ import requests
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
-setup_webhook() # <--- यह लाइन जोड़ें
 
 # ==================== CONFIG ====================
-# Render के Environment Variables से टोकन और चैट आईडी उठाएगा
 BOT_TOKEN = os.environ.get("9015601942:AAGoFmsIbguEOJ4H-oGsGNX4fOpb3xpaAks", "यहाँ_अपना_टोकन_डालें") 
 CHAT_ID = os.environ.get("8775716927", "यहाँ_अपनी_चैट_आईडी_डालें")
 TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
-# आपका Render का URL (इसे जरूर बदलें, आखिर में / नहीं होना चाहिए)
-# उदाहरण: https://ev-fees.onrender.com
+# आपका Render का URL
 RENDER_URL = "https://ev-fees.onrender.com" 
+
+# ==================== WEBHOOK SETUP (इसे ऊपर ले आए हैं) ====================
+def setup_webhook():
+    """Render स्टार्ट होते ही टेलीग्राम को वेबहुक सेट करने का अनुरोध भेजता है"""
+    webhook_url = f"{RENDER_URL}/webhook/{BOT_TOKEN}"
+    try:
+        res = requests.get(f"{TELEGRAM_API}/setWebhook?url={webhook_url}", timeout=10)
+        print("Webhook Setup:", res.json())
+    except Exception as e:
+        print("Webhook error:", e)
+
+# सर्वर स्टार्ट होते ही वेबहुक सेट करें
+setup_webhook()
 
 # ==================== DATABASE (JSON फाइल) ====================
 DB_FILE = "students.json"
@@ -29,7 +39,11 @@ def load_db():
                 {"code": "EV110", "fee": 3000}
             ],
             "year2": [
-                {"code": "Sandesh Sharma", "fee": 3000}
+                {"code": "Sandesh Sharma", "fee": 3000},
+                {"code": "Pankaj Kushwaha", "fee": 3000},
+                {"code": "Satyparkash", "fee": 3000},
+                {"code": "Chandan Vishwakarma", "fee": 3000},
+                {"code": "Bipin Kushwaha", "fee": 3000}
             ],
             "pending": {}
         }
@@ -139,22 +153,13 @@ def request_delete():
 
     return jsonify({"success": True, "id": student_id})
 
-# ==================== WEBHOOK (टेलीग्राम से मैसेज रिसीव करने के लिए) ====================
+# ==================== WEBHOOK ====================
 @app.route(f"/webhook/{BOT_TOKEN}", methods=["POST"])
 def webhook():
     update = request.get_json()
     if "callback_query" in update:
         handle_callback(update["callback_query"])
     return "OK", 200
-
-def setup_webhook():
-    """Render स्टार्ट होते ही टेलीग्राम को वेबहुक सेट करने का अनुरोध भेजता है"""
-    webhook_url = f"{RENDER_URL}/webhook/{BOT_TOKEN}"
-    try:
-        res = requests.get(f"{TELEGRAM_API}/setWebhook?url={webhook_url}", timeout=10)
-        print("Webhook Setup:", res.json())
-    except Exception as e:
-        print("Webhook error:", e)
 
 # ==================== TELEGRAM BUTTON HANDLER ====================
 def handle_callback(cb):
@@ -229,8 +234,5 @@ def handle_callback(cb):
 
 # ==================== START ====================
 if __name__ == "__main__":
-    # सर्वर स्टार्ट होते ही वेबहुक सेट करें
-    setup_webhook()
-    
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
