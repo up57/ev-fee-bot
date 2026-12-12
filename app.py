@@ -51,6 +51,7 @@ def get_students():
     db = load_db()
     return jsonify({"year1": db["year1"], "year2": db["year2"]})
 
+# ---------- ADD STUDENT (पहले जैसा ही, बिल्कुल same) ----------
 @app.route("/api/add-student", methods=["POST"])
 def add_student():
     data = request.json
@@ -95,12 +96,61 @@ def add_student():
 
     return jsonify({"success": True, "id": student_id})
 
+# ---------- DELETE REQUEST (नया) ----------
+@app.route("/api/request-delete", methods=["POST"])
+def request_delete():
+    data = request.json
+    year = data.get("year")
+    code = data.get("code")
+    fee = data.get("fee")
+
+    if year not in (1, 2) or not code:
+        return jsonify({"error": "Invalid data"}), 400
+
+    db = load_db()
+    student_id = str(int(time.time() * 1000))
+    db["pending"][student_id] = {
+        "action": "delete",
+        "year": year,
+        "code": code,
+        "fee": fee
+    }
+    save_db(db)
+
+    msg = (
+        f"<b>🗑️ Delete Student Request</b>\n"
+        f"━━━━━━━━━━━━━━━━\n"
+        f"<b>Name:</b> {code}\n"
+        f"<b>Fee:</b> ₹{fee}\n"
+        f"<b>Year:</b> {'1st Year' if year == 1 else '2nd Year'}\n"
+        f"━━━━━━━━━━━━━━━━\n"
+        f"Approve to <b>DELETE</b> this student?"
+    )
+    keyboard = {
+        "inline_keyboard": [[
+            {"text": "✅ Approve Delete", "callback_data": f"delapprove_{student_id}"},
+            {"text": "❌ Reject", "callback_data": f"delreject_{student_id}"}
+        ]]
+    }
+
+    try:
+        requests.post(f"{TELEGRAM_API}/sendMessage", json={
+            "chat_id": CHAT_ID,
+            "text": msg,
+            "parse_mode": "HTML",
+            "reply_markup": keyboard
+        }, timeout=10)
+    except Exception as e:
+        print("Telegram send error:", e)
+
+    return jsonify({"success": True, "id": student_id})
+
 @app.route("/api/pending")
 def get_pending():
     db = load_db()
     return jsonify(db["pending"])
 
-# ==================== TELEGRAM POLLING (बिना Webhook) ====================
+# ==================== TELEGRAM POLLING ====================
 def poll_telegram():
     """हर 2 सेकंड में Telegram से अपडेट चेक करें"""
     last_update_id = 0
@@ -148,6 +198,44 @@ def handle_callback(cb):
                       json={"callback_query_id": cb_id, "text": "⚠️ Already processed!"})
         return
 
+    # ========== DELETE ACTION ==========
+    if student.get("action") == "delete":
+        if action == "delapprove":
+            year_key = "year1" if student["year"] == 1 else "year2"
+            students = db[year_key]
+            removed = False
+            # code + fee match karke delete karo (sabse safe)
+            for i, s in enumerate(students):
+                if s["code"] == student["code"] and s["fee"] == student["fee"]:
+                    del students[i]
+                    removed = True
+                    break
+            status_text = "✅ DELETED" if removed else "⚠️ NOT FOUND"
+            answer_text = "✅ Student deleted!" if removed else "⚠️ Student not found"
+        else:
+            status_text = "❌ DELETE REJECTED"
+            answer_text = "❌ Delete cancelled!"
+
+        del db["pending"][student_id]
+        save_db(db)
+
+        requests.post(f"{TELEGRAM_API}/answerCallbackQuery",
+                      json={"callback_query_id": cb_id, "text": answer_text})
+        requests.post(f"{TELEGRAM_API}/editMessageText", json={
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": (
+                f"<b>{status_text}</b>\n"
+                f"━━━━━━━━━━━━━━━━\n"
+                f"<b>Name:</b> {student['code']}\n"
+                f"<b>Fee:</b> ₹{student['fee']}\n"
+                f"<b>Year:</b> {'1st' if student['year'] == 1 else '2nd'}"
+            ),
+            "parse_mode": "HTML"
+        })
+        return
+
+    # ========== ADD ACTION (पहले जैसा ही) ==========
     if action == "approve":
         # लिस्ट में जोड़ें
         if student["year"] == 1:
