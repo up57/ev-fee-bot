@@ -1,16 +1,20 @@
 import os
 import json
 import time
-import threading
 import requests
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
 
 # ==================== CONFIG ====================
-BOT_TOKEN = "9015601942:AAGoFmsIbguEOJ4H-oGsGNX4fOpb3xpaAks"  # ⚠️ नया टोकन डालें
-CHAT_ID = "8775716927"
+# Render के Environment Variables से टोकन और चैट आईडी उठाएगा
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "यहाँ_अपना_टोकन_डालें") 
+CHAT_ID = os.environ.get("CHAT_ID", "यहाँ_अपनी_चैट_आईडी_डालें")
 TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
+
+# आपका Render का URL (इसे जरूर बदलें, आखिर में / नहीं होना चाहिए)
+# उदाहरण: https://ev-fees.onrender.com
+RENDER_URL = "https://ev-fees.onrender.com" 
 
 # ==================== DATABASE (JSON फाइल) ====================
 DB_FILE = "students.json"
@@ -24,11 +28,7 @@ def load_db():
                 {"code": "EV110", "fee": 3000}
             ],
             "year2": [
-                {"code": "Sandesh Sharma", "fee": 3000},
-                {"code": "Pankaj Kushwaha", "fee": 3000},
-                {"code": "Satyparkash", "fee": 3000},
-                {"code": "Chandan Vishwakarma", "fee": 3000},
-                {"code": "Bipin Kushwaha", "fee": 3000}
+                {"code": "Sandesh Sharma", "fee": 3000}
             ],
             "pending": {}
         }
@@ -51,7 +51,7 @@ def get_students():
     db = load_db()
     return jsonify({"year1": db["year1"], "year2": db["year2"]})
 
-# ---------- ADD STUDENT (पहले जैसा ही, बिल्कुल same) ----------
+# ---------- ADD STUDENT ----------
 @app.route("/api/add-student", methods=["POST"])
 def add_student():
     data = request.json
@@ -67,7 +67,6 @@ def add_student():
     db["pending"][student_id] = {"name": name, "fee": fee, "year": year}
     save_db(db)
 
-    # Telegram पर approval मैसेज भेजें
     msg = (
         f"<b>📥 New Student Approval Request</b>\n"
         f"━━━━━━━━━━━━━━━━\n"
@@ -86,17 +85,14 @@ def add_student():
 
     try:
         requests.post(f"{TELEGRAM_API}/sendMessage", json={
-            "chat_id": CHAT_ID,
-            "text": msg,
-            "parse_mode": "HTML",
-            "reply_markup": keyboard
+            "chat_id": CHAT_ID, "text": msg, "parse_mode": "HTML", "reply_markup": keyboard
         }, timeout=10)
     except Exception as e:
         print("Telegram send error:", e)
 
     return jsonify({"success": True, "id": student_id})
 
-# ---------- DELETE REQUEST (नया) ----------
+# ---------- DELETE REQUEST ----------
 @app.route("/api/request-delete", methods=["POST"])
 def request_delete():
     data = request.json
@@ -135,51 +131,32 @@ def request_delete():
 
     try:
         requests.post(f"{TELEGRAM_API}/sendMessage", json={
-            "chat_id": CHAT_ID,
-            "text": msg,
-            "parse_mode": "HTML",
-            "reply_markup": keyboard
+            "chat_id": CHAT_ID, "text": msg, "parse_mode": "HTML", "reply_markup": keyboard
         }, timeout=10)
     except Exception as e:
         print("Telegram send error:", e)
 
     return jsonify({"success": True, "id": student_id})
 
-@app.route("/api/pending")
-def get_pending():
-    db = load_db()
-    return jsonify(db["pending"])
+# ==================== WEBHOOK (टेलीग्राम से मैसेज रिसीव करने के लिए) ====================
+@app.route(f"/webhook/{BOT_TOKEN}", methods=["POST"])
+def webhook():
+    update = request.get_json()
+    if "callback_query" in update:
+        handle_callback(update["callback_query"])
+    return "OK", 200
 
-# ==================== TELEGRAM POLLING ====================
-def poll_telegram():
-    """हर 2 सेकंड में Telegram से अपडेट चेक करें"""
-    last_update_id = 0
-    print("🔄 Telegram polling started...")
+def setup_webhook():
+    """Render स्टार्ट होते ही टेलीग्राम को वेबहुक सेट करने का अनुरोध भेजता है"""
+    webhook_url = f"{RENDER_URL}/webhook/{BOT_TOKEN}"
+    try:
+        res = requests.get(f"{TELEGRAM_API}/setWebhook?url={webhook_url}", timeout=10)
+        print("Webhook Setup:", res.json())
+    except Exception as e:
+        print("Webhook error:", e)
 
-    while True:
-        try:
-            res = requests.get(
-                f"{TELEGRAM_API}/getUpdates",
-                params={"offset": last_update_id + 1, "timeout": 30},
-                timeout=35
-            ).json()
-
-            if not res.get("ok"):
-                time.sleep(2)
-                continue
-
-            for update in res.get("result", []):
-                last_update_id = update["update_id"]
-
-                if "callback_query" in update:
-                    handle_callback(update["callback_query"])
-
-        except Exception as e:
-            print("Polling error:", e)
-            time.sleep(3)
-
+# ==================== TELEGRAM BUTTON HANDLER ====================
 def handle_callback(cb):
-    """Approve/Reject बटन दबाने पर"""
     data = cb.get("data", "")
     cb_id = cb["id"]
     message = cb["message"]
@@ -198,13 +175,12 @@ def handle_callback(cb):
                       json={"callback_query_id": cb_id, "text": "⚠️ Already processed!"})
         return
 
-    # ========== DELETE ACTION ==========
+    # ---------- DELETE ACTION ----------
     if student.get("action") == "delete":
         if action == "delapprove":
             year_key = "year1" if student["year"] == 1 else "year2"
             students = db[year_key]
             removed = False
-            # code + fee match karke delete karo (sabse safe)
             for i, s in enumerate(students):
                 if s["code"] == student["code"] and s["fee"] == student["fee"]:
                     del students[i]
@@ -218,26 +194,17 @@ def handle_callback(cb):
 
         del db["pending"][student_id]
         save_db(db)
-
         requests.post(f"{TELEGRAM_API}/answerCallbackQuery",
                       json={"callback_query_id": cb_id, "text": answer_text})
         requests.post(f"{TELEGRAM_API}/editMessageText", json={
-            "chat_id": chat_id,
-            "message_id": message_id,
-            "text": (
-                f"<b>{status_text}</b>\n"
-                f"━━━━━━━━━━━━━━━━\n"
-                f"<b>Name:</b> {student['code']}\n"
-                f"<b>Fee:</b> ₹{student['fee']}\n"
-                f"<b>Year:</b> {'1st' if student['year'] == 1 else '2nd'}"
-            ),
+            "chat_id": chat_id, "message_id": message_id,
+            "text": f"<b>{status_text}</b>\n━━━━━━━━━━━━━━━━\n<b>Name:</b> {student['code']}\n<b>Fee:</b> ₹{student['fee']}\n<b>Year:</b> {'1st' if student['year'] == 1 else '2nd'}",
             "parse_mode": "HTML"
         })
         return
 
-    # ========== ADD ACTION (पहले जैसा ही) ==========
+    # ---------- ADD ACTION ----------
     if action == "approve":
-        # लिस्ट में जोड़ें
         if student["year"] == 1:
             db["year1"].append({"code": student["name"], "fee": student["fee"]})
         else:
@@ -251,29 +218,18 @@ def handle_callback(cb):
     del db["pending"][student_id]
     save_db(db)
 
-    # Callback answer
     requests.post(f"{TELEGRAM_API}/answerCallbackQuery",
                   json={"callback_query_id": cb_id, "text": answer_text})
-
-    # मैसेज edit करें
     requests.post(f"{TELEGRAM_API}/editMessageText", json={
-        "chat_id": chat_id,
-        "message_id": message_id,
-        "text": (
-            f"<b>{status_text}</b>\n"
-            f"━━━━━━━━━━━━━━━━\n"
-            f"<b>Name:</b> {student['name']}\n"
-            f"<b>Fee:</b> ₹{student['fee']}\n"
-            f"<b>Year:</b> {'1st' if student['year'] == 1 else '2nd'}"
-        ),
+        "chat_id": chat_id, "message_id": message_id,
+        "text": f"<b>{status_text}</b>\n━━━━━━━━━━━━━━━━\n<b>Name:</b> {student['name']}\n<b>Fee:</b> ₹{student['fee']}\n<b>Year:</b> {'1st' if student['year'] == 1 else '2nd'}",
         "parse_mode": "HTML"
     })
 
 # ==================== START ====================
 if __name__ == "__main__":
-    # Polling thread शुरू करें
-    t = threading.Thread(target=poll_telegram, daemon=True)
-    t.start()
-
+    # सर्वर स्टार्ट होते ही वेबहुक सेट करें
+    setup_webhook()
+    
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
