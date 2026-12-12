@@ -5,6 +5,7 @@ import requests
 from flask import Flask, render_template, request, jsonify
 
 app = Flask(__name__)
+setup_webhook() # <--- यह लाइन जोड़ें
 
 # ==================== CONFIG ====================
 # Render के Environment Variables से टोकन और चैट आईडी उठाएगा
