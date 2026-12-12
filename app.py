@@ -8,7 +8,7 @@ from flask import Flask, render_template, request, jsonify
 app = Flask(__name__)
 
 # ==================== CONFIG ====================
-BOT_TOKEN = "9015601942:AAESWh8TgtSL_4zwESDX9kRlKDU_mMIdxuA"  # ⚠️ नया टोकन डालें
+BOT_TOKEN = "9015601942:AAGoFmsIbguEOJ4H-oGsGNX4fOpb3xpaAks"  # ⚠️ नया टोकन डालें
 CHAT_ID = "8775716927"
 TELEGRAM_API = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
